@@ -4,7 +4,7 @@
 coupled to an injection-driven pore-pressure field, used to study
 fluid-injection-induced aseismic slip and rupture-front migration.
 
-This repository accompanies the manuscript *[Shreedharan, Lavier & Marone, in
+This repository accompanies the manuscript *[Bolton, Lavier, Saffer, in
 prep.]* and is provided so reviewers and readers can reproduce the simulation
 results. **Update this citation, the DOI, and the license before release.**
 
