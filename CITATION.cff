@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "Rate-and-state model of fluid-injection-induced fault slip"
+authors:
+  - family-names: Lavier
+    given-names: Luc
+  - family-names: Bolton
+    given-names: David C.
+  - family-names: Saffer
+    given-names: Demian
+version: "1.0"
+date-released: 2026-12-30
+license: MIT
+repository-code: "https://github.com/LucLavier/rsf-injection-slip"
+preferred-citation:
+  type: article
+  title: "Aseismic creep and elastic stress transfer control the initiation and rupture extent of fluid-induced earthquakes: Insights from meter-scale laboratory experiments and numerical models"
+  authors:
+    - family-names: Bolton
+      given-names: David C.
+    - family-names: Lavier
+      given-names: Luc
+    - family-names: Saffer
+      given-names: Demian
+  journal: "Journal of Geophysical Research: Solid Earth"
+  status: submitted
