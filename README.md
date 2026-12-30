@@ -1,153 +1,59 @@
-# Fluid-injection-induced aseismic slip on a rate-and-state fault
+# Rate-and-state model of fluid-injection-induced fault slip (Bolton, Lavier & Saffer)
 
-`RSF_injection_simplified.m` — a 1-D rate-and-state friction (RSF) fault model
-coupled to an injection-driven pore-pressure field, used to study
-fluid-injection-induced aseismic slip and rupture-front migration.
+Code for the numerical models in:
 
-This repository accompanies the manuscript *[Bolton, Lavier, Saffer, in
-prep.]* and is provided so reviewers and readers can reproduce the simulation
-results. **Update this citation, the DOI, and the license before release.**
+> Bolton, D. C., Lavier, L., & Saffer, D. *Aseismic creep and elastic stress transfer control the initiation and rupture extent of fluid-induced earthquakes: Insights from meter-scale laboratory experiments and numerical models.* Submitted to *Journal of Geophysical Research: Solid Earth*.
 
----
+Repository: https://github.com/LucLavier/rsf-injection-slip. The laboratory data are available at https://doi.org/10.18738/T8/ZZYBKJ.
 
-## What the model does
+## The model
 
-- **Friction** — regularized rate-and-state (asinh form) with the aging
-  state-evolution law.
-- **Elasticity** — nonlocal quasi-static stress transfer through a spectral
-  `|k|` boundary-integral kernel, center-collocated and evaluated by FFT.
-- **Pore pressure** — a 1-D backward-Euler finite-volume advection–diffusion
-  field with leak-off to ambient, Dirichlet ends (`P_amb`), and a Gaussian
-  ("Robin") injector. It is driven by a measured injection-pressure time
-  series. The governing update is
+`model/rsf_scout.m` simulates the 0.86 m laboratory fault as a one-dimensional finite fault with free (traction-free, drained) ends:
 
-  ```
-  p^{n+1} - p^n + dt * ( V_ADVECT * d^+_upwind p^{n+1}
-                         - D_CONST * d_xx p^{n+1} ) = 0
-  ```
+- regularized rate-and-state friction with the aging law and laboratory PMMA parameters (a = 0.011, b = 0.014, Dc = 0.26 µm);
+- quasi-dynamic elasticity (FFT stress kernel on the mirror-image extension of slip, radiation damping) and the machine loading spring;
+- normal stress tilted by 30% along the specimen;
+- one-dimensional pore-pressure diffusion, advection and leak-off along the fault, with a diffusivity and advection that increase as the fault opens; the measured injection-well pressure (`data/InjectionPressureMaster.csv`) drives the injector;
+- synthetic strain gauges at the laboratory gauge positions and standoffs, computed with the exact elastic transfer function.
 
-- **Coupling** — pressure enters friction through the effective normal stress
-  `sigma' = sigma_n - p`.
-
----
-
-## Repository contents
-
-| File | Description |
-|------|-------------|
-| `RSF_injection_simplified.m` | Main script (model + solver + figures). |
-| `InjectionPressureMaster.csv` | Injection-pressure time series driving the run (**must be provided**). |
-| `cbrewer2/` | *(optional)* ColorBrewer colormaps. If absent, the built-in `redblue()` helper is used. |
-| `README.md` | This file. |
-
----
+All parameters are fields of the configuration structure documented at the top of `rsf_scout.m`; `R = rsf_scout()` runs the laboratory protocol with the calibrated values used in the paper, and `R = rsf_scout(cfg)` overrides any field.
 
 ## Requirements
 
-- MATLAB (developed on a recent release; uses only base MATLAB).
-- *(Optional)* the `cbrewer2` colormap package, placed in a `cbrewer2/`
-  subfolder next to the script. The script self-locates it and falls back to
-  an internal `redblue()` colormap if it is not found.
+MATLAB R2020b or later, or GNU Octave 8 or later (no toolboxes). Python 3 with numpy, scipy and matplotlib for the scripts in `analysis/python` and `sensitivity`. One simulation takes a few minutes on a laptop.
 
-No toolboxes beyond base MATLAB are required to run the model.
+## Reproducing the figures
 
----
+From an empty working folder, in MATLAB or Octave:
 
-## How to run
-
-1. Place `InjectionPressureMaster.csv` in the same folder as the script.
-2. Open `RSF_injection_simplified.m` in MATLAB and run it.
-
-The principal controls are grouped near the top of the script:
-
-- `REGIME PRESETS` — reference table of the three flow regimes (see below).
-- `ONLY TWO PRESSURE KNOBS` — `V_ADVECT`, `D_CONST`.
-- `BASIC TOGGLES` — CSV handling, injector model, live plots, runtime caps.
-- `MATERIAL / LOADING` and `RSF PARAMS` — elastic and frictional properties.
-
----
-
-## Input: `InjectionPressureMaster.csv`
-
-A two-column CSV: column 1 = time (s), column 2 = injection pressure. The
-interpretation of the value column is set by `CSV_UNITS` (`'ratio'`, `'MPa'`,
-or `'kPa'`) and the column indices by `CSV_TIME_COL` / `CSV_VALUE_COL`. CSV
-timing is aligned to simulation time via the `CSV_ALIGN_*` and
-`SIM_ALIGN_T_SIM` settings in the toggles block.
-
----
-
-## Outputs
-
-**Figures** (10 total):
-
-1. Live probe traces (updated during time-stepping).
-2–4. 1-D diagnostic plots (velocity, stress, state along the fault).
-5. Block shear (average balance stress) vs injector pressure.
-6. `log10|V|` space-time panel (publication-quality, tiled).
-7. **2D fields** — the main space-time figure: (A) `log|V|` with `h*` bars,
-   (B) pore pressure with `k/kc = 1` contour and pressure front, (C) Δτ_y,
-   (D) dτ_y/dt. Rupture fronts are overlaid on panel A.
-8. Tap (probe) time series.
-9. Peak `|V|` over time.
-10. `L_pp / h*` — pore-pressure front length vs nucleation scale.
-
-**Data bundle**: a `.mat` file is written near the end of the run, named
-
-```
-RSF_run_Pe<log10Pe>_Da<log10Da>_<timestamp>.mat
+```matlab
+addpath /path/to/repo/scripts /path/to/repo/figures /path/to/repo/sensitivity
+run_paper_simulations      % writes scout_*.mat (13 runs) in the current folder
+make_all_figures           % draws the figures from them
+run_sharp_front            % Figure S16 run: writes scout_sharpfront.mat
 ```
 
-containing the structure `R` (parameters, non-dimensional numbers, and
-recorded fields) for post-processing and regime mapping.
+Call the scripts by name as above rather than with `run`, which switches to the script's own folder and would write the results there.
 
----
+| Paper figure | Script | Input |
+|---|---|---|
+| Figure 9 | `figures/fig09_sensor_timeseries.m` | `scout_gauges.mat` |
+| Figure 10 | `figures/fig10_spacetime.m` | `scout_gauges.mat` |
+| Figure 11 | `figures/fig11_overshoot.m` | `scout_75pct.mat` … `scout_95pct.mat` |
+| Figure S9 | `figures/figS9_standoff.m` | `scout_gauges.mat` |
+| Figure S10 (model curves) | `figures/figS10_model_taps.m` → `model_taps_aperture.csv`, `model_taps_constantD.csv` | `scout_gauges.mat` |
+| Figure S11 | `figures/figS11_stress_history.m` | `scout_gauges.mat` |
+| Figures S12–S14 | `figures/fig10_spacetime.m` | `scout_75pct.mat`, `scout_85pct.mat`, `scout_95pct.mat` |
+| Figure S15 | `figures/figS15_dc_sensitivity.m` | `scout_dc0260.mat` … `scout_dc2000.mat` |
+| Figure S16 | `python sensitivity/figS16.py scout_gauges.mat scout_sharpfront.mat` | `scout_gauges.mat`, `scout_sharpfront.mat` |
 
-## Flow-regime presets
 
-The injection problem was explored in three flow regimes. The values are
-documented in the `REGIME PRESETS` block at the top of the script. They are
-**reference values only and are not applied automatically** — the active run
-uses a hand-tuned ("custom") configuration assigned in the parameter sections.
+## Other scripts
 
-| parameter | slow | normal | fast | active (custom) |
-|-----------|------|--------|------|-----------------|
-| `V_ADVECT` [m/s] | −1e-2 | −2e-3 | −2e-4 | −1e-3 |
-| `D_CONST` [m²/s] | 1e-6 | 1e-5 | 1e-6 | 1e-6 |
-| `LAMBDA_LEAK` [s⁻¹] | 8e-3 | 8e-3 | 5e-3 | 1e-3 |
-| `INJ_TW` [s] | 35 | 35 | 5 | 5 |
-| `H_WELL`* [s⁻¹] | 10 | 45 | 80 | 45 |
-| `W_INJ_M`* [m] | 0.040 | 0.040 | 0.010 | 0.040 |
-| `TAU_PW_LP`* [s] | 1.0 | 1.0 | 0.2 | 1.0 |
-
-\* only active when `USE_ROBIN_INJ = true`.
-
-> These were transcribed from the development notes; confirm them against the
-> manuscript before citing the regime values.
-
----
-
-## Notes for reproducibility
-
-- The model is portable: the previous machine-specific `addpath`/`savepath`
-  was replaced with a self-locating optional `cbrewer2` path.
-- Four interactive diagnostic figures used only during development were
-  removed for this release ("Simple Rupture Tracking", "Front Position
-  Diagnostic", "Rupture fronts on log10|V|", "Front speed + k/kc at front").
-  The bilateral front-tracking computation they relied on is retained because
-  the kept "2D fields" figure overlays the tracked fronts.
-- Time-stepping is adaptive: a coarse cap (`DT_MAX`) during slow phases and a
-  fine cap (`DT_MAX_FAST`) during fast ruptures, triggered at
-  `V_FAST_THRESHOLD`.
-
----
-
-## Citation
-
-> *[Author list]*, *[Title]*, *[Journal / preprint]*, *[Year]*. DOI: *[…]*
+- `analysis/nucleation_vs_front.m`, `analysis/ms_catalog.m`: event catalogue, hypocenters and nucleation zone relative to the pressure front.
+- `analysis/python/`: diagnostics quoted in the text, e.g. `python diag.py scout_gauges.mat` (stress change at hypocenters, creep edge versus pressure contours), `stressdrop.py` / `stressdrop2.py` (region of decreasing shear stress versus the front), `labhstar.py` (nucleation size measured from the synthetic gauges as in the laboratory).
+- `sensitivity/`: the sharp-front test of Text S5. `fit_sharp_front.py` fits the along-fault hydraulic parameters with a pressure-only copy of the model's solver (`pressure_replica.py`) on a converged grid and writes `prof4_*.txt` and `prof4_scalars.m`, the fitted values used in the paper (`python fit_sharp_front.py --export` rewrites them from the saved fit). `run_sharp_front.m` runs the model with them.
 
 ## License
 
-This project is released under the MIT License. See [LICENSE](LICENSE) for details.
-
-Copyright (c) 2026 Luc Lavier.
+MIT (see `LICENSE`).
